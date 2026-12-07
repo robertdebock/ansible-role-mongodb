@@ -10,3 +10,8 @@ _mongodb_default_dbpath:
   default: /var/lib/mongo
   Debian: /var/lib/mongodb
 mongodb_default_dbpath: "{{ _mongodb_default_dbpath[ansible_facts['os_family']] | default(_mongodb_default_dbpath['default']) }}"
+
+_mongodb_service_user:
+  default: mongod
+  Debian: mongodb
+mongodb_service_user: "{{ _mongodb_service_user[ansible_facts['os_family']] | default(_mongodb_service_user['default']) }}"

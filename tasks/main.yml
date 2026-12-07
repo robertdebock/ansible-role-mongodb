@@ -50,9 +50,9 @@
   notify:
     - Restart mongod
 
-- name: Add the mongodb user to groups
+- name: Add the service user to groups
   ansible.builtin.user:
-    name: mongodb
+    name: "{{ mongodb_service_user }}"
     groups: "{{ mongodb_service_user_groups }}"
     append: true
   notify:
