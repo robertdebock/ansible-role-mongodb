@@ -11,8 +11,14 @@
     - name: Check if connection still works
       ansible.builtin.ping:
 
-    - name: Use mongosh
-      ansible.builtin.shell: mongosh --eval "db.version()"
+    - name: Use mongosh over TLS
+      ansible.builtin.shell: mongosh --tls --tlsCAFile /etc/mongodbtls/cert.pem --host localhost --eval "db.version()"
       register: mongosh_result
       changed_when: false
       failed_when: "(mongodb_expected_version ~ '.') not in mongosh_result.stdout"
+
+    - name: Use mongosh without TLS
+      ansible.builtin.command: mongosh --host localhost --eval "db.version()"
+      register: mongodb_verify_plain
+      changed_when: false
+      failed_when: mongodb_verify_plain.rc == 0

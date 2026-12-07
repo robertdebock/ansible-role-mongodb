@@ -17,8 +17,60 @@ This example is taken from [`molecule/default/converge.yml`](https://github.com/
   become: true
   gather_facts: true
 
+  pre_tasks:
+    - name: Install openssl
+      ansible.builtin.package:
+        name: openssl
+        state: present
+
+    - name: Create a group that may read the key
+      ansible.builtin.group:
+        name: mongodbtls
+        system: true
+
+    - name: Create a directory for the certificate
+      ansible.builtin.file:
+        path: /etc/mongodbtls
+        state: directory
+        owner: root
+        group: mongodbtls
+        mode: "0750"
+
+    - name: Create a self signed certificate
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=localhost
+          -addext subjectAltName=DNS:localhost
+          -keyout /etc/mongodbtls/key.pem -out /etc/mongodbtls/cert.pem
+        creates: /etc/mongodbtls/cert.pem
+
+    - name: Combine the key and the certificate
+      ansible.builtin.shell:
+        cmd: cat /etc/mongodbtls/key.pem /etc/mongodbtls/cert.pem > /etc/mongodbtls/mongodb.pem
+        creates: /etc/mongodbtls/mongodb.pem
+
+    - name: Set the permissions of the certificate files
+      ansible.builtin.file:
+        path: "/etc/mongodbtls/{{ item }}"
+        owner: root
+        group: mongodbtls
+        mode: "0640"
+      loop:
+        - key.pem
+        - cert.pem
+        - mongodb.pem
+
   roles:
     - role: robertdebock.mongodb
+      mongodb_tls_mode: requireTLS
+      mongodb_tls_certificate_key_file: /etc/mongodbtls/mongodb.pem
+      mongodb_tls_ca_file: /etc/mongodbtls/cert.pem
+      mongodb_tls_allow_connections_without_certificates: true
+      mongodb_tls_disabled_protocols:
+        - TLS1_0
+        - TLS1_1
+      mongodb_service_user_groups:
+        - mongodbtls
 ```
 
 The machine needs to be prepared. In CI this is done using [`molecule/default/prepare.yml`](https://github.com/robertdebock/ansible-role-mongodb/blob/master/molecule/default/prepare.yml):
@@ -54,6 +106,25 @@ mongodb_dbpath: "{{ mongodb_default_dbpath }}"
 mongodb_systemlog_path: /var/log/mongodb/mongod.log
 mongodb_port: 27017
 mongodb_bindip: "127.0.0.1"
+
+# The maximum number of incoming connections. Not set by default.
+# mongodb_max_incoming_connections: 1000
+
+# TLS, enabled when `mongodb_tls_certificate_key_file` is set. The names follow the MongoDB `net.tls` options.
+# mongodb_tls_certificate_key_file: /etc/ssl/private/mongodb.pem
+# mongodb_tls_certificate_key_file_password: secret
+# mongodb_tls_ca_file: /etc/ssl/certs/ca.pem
+# One of "disabled", "allowTLS", "preferTLS" or "requireTLS".
+mongodb_tls_mode: preferTLS
+mongodb_tls_allow_connections_without_certificates: true
+# Protocols to disable, for example [ "TLS1_0", "TLS1_1" ]. By default MongoDB's own defaults apply.
+# mongodb_tls_disabled_protocols:
+#   - TLS1_0
+#   - TLS1_1
+
+# Groups to add the `mongodb` user to, for example to be able to read a key in a group readable directory
+# (on Debian `ssl-cert` for /etc/ssl/private).
+mongodb_service_user_groups: []
 ```
 
 ## [Requirements](#requirements)

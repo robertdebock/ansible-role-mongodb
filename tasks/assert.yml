@@ -36,3 +36,39 @@
       - mongodb_bindip is defined
       - mongodb_bindip is string
     quiet: true
+
+- name: assert | Test mongodb_tls_mode
+  ansible.builtin.assert:
+    that:
+      - mongodb_tls_mode in [ "disabled", "allowTLS", "preferTLS", "requireTLS" ]
+    quiet: true
+
+- name: assert | Test mongodb_tls_certificate_key_file
+  ansible.builtin.assert:
+    that:
+      - mongodb_tls_certificate_key_file is string
+    quiet: true
+  when:
+    - mongodb_tls_certificate_key_file is defined
+
+- name: assert | Test mongodb_tls_allow_connections_without_certificates
+  ansible.builtin.assert:
+    that:
+      - mongodb_tls_allow_connections_without_certificates is boolean
+    quiet: true
+
+- name: assert | Test mongodb_tls_disabled_protocols
+  ansible.builtin.assert:
+    that:
+      - mongodb_tls_disabled_protocols is iterable
+      - mongodb_tls_disabled_protocols is not string
+    quiet: true
+  when:
+    - mongodb_tls_disabled_protocols is defined
+
+- name: assert | Test mongodb_service_user_groups
+  ansible.builtin.assert:
+    that:
+      - mongodb_service_user_groups is iterable
+      - mongodb_service_user_groups is not string
+    quiet: true

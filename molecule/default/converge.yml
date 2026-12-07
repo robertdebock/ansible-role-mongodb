@@ -4,5 +4,57 @@
   become: true
   gather_facts: true
 
+  pre_tasks:
+    - name: Install openssl
+      ansible.builtin.package:
+        name: openssl
+        state: present
+
+    - name: Create a group that may read the key
+      ansible.builtin.group:
+        name: mongodbtls
+        system: true
+
+    - name: Create a directory for the certificate
+      ansible.builtin.file:
+        path: /etc/mongodbtls
+        state: directory
+        owner: root
+        group: mongodbtls
+        mode: "0750"
+
+    - name: Create a self signed certificate
+      ansible.builtin.command:
+        cmd: >-
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=localhost
+          -addext subjectAltName=DNS:localhost
+          -keyout /etc/mongodbtls/key.pem -out /etc/mongodbtls/cert.pem
+        creates: /etc/mongodbtls/cert.pem
+
+    - name: Combine the key and the certificate
+      ansible.builtin.shell:
+        cmd: cat /etc/mongodbtls/key.pem /etc/mongodbtls/cert.pem > /etc/mongodbtls/mongodb.pem
+        creates: /etc/mongodbtls/mongodb.pem
+
+    - name: Set the permissions of the certificate files
+      ansible.builtin.file:
+        path: "/etc/mongodbtls/{{ item }}"
+        owner: root
+        group: mongodbtls
+        mode: "0640"
+      loop:
+        - key.pem
+        - cert.pem
+        - mongodb.pem
+
   roles:
     - role: robertdebock.mongodb
+      mongodb_tls_mode: requireTLS
+      mongodb_tls_certificate_key_file: /etc/mongodbtls/mongodb.pem
+      mongodb_tls_ca_file: /etc/mongodbtls/cert.pem
+      mongodb_tls_allow_connections_without_certificates: true
+      mongodb_tls_disabled_protocols:
+        - TLS1_0
+        - TLS1_1
+      mongodb_service_user_groups:
+        - mongodbtls
