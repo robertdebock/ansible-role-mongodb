@@ -122,7 +122,7 @@ mongodb_tls_allow_connections_without_certificates: true
 #   - TLS1_0
 #   - TLS1_1
 
-# Groups to add the `mongodb` user to, for example to be able to read a key in a group readable directory
+# Groups to add the user that runs MongoDB (`mongodb` on Debian, `mongod` elsewhere) to, for example to be able to read a key in a group readable directory
 # (on Debian `ssl-cert` for /etc/ssl/private).
 mongodb_service_user_groups: []
 ```
