@@ -14,7 +14,7 @@ galaxy_info:
         - bookworm
     - name: EL
       versions:
-        - "9"
+        - all
     - name: Ubuntu
       versions:
         - all
