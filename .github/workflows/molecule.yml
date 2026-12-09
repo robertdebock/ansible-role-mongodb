@@ -37,7 +37,7 @@ jobs:
           - image: "debian"
             tag: "bookworm"
           - image: "enterpriselinux"
-            tag: "latest"
+            tag: "10"
           - image: "enterpriselinux"
             tag: "9"
           - image: "ubuntu"
